@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 월드컵 대표팀 등번호 찾기 (탐색 알고리즘)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Pretendard', sans-serif;
+            user-select: none;
+            background-color: #0f172a;
+        }
+
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .flipped {
+            transform: rotateY(180deg);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+
+        .pitch-bg {
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.15) 0%, rgba(15, 23, 42, 0.98) 100%),
+                        linear-gradient(to bottom, #0f172a, #1e293b);
+        }
+
+        /* Custom Scrollbar for logs */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="pitch-bg min-h-screen text-slate-100 flex flex-col justify-between">
+
+    <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur-md sticky top-0 z-30 shadow-xl">
+        <div class="max-w-7xl mx-auto px-3 py-2.5 flex flex-wrap justify-between items-center gap-2">
+            <div class="flex items-center space-x-2.5">
+                <span class="text-2xl md:text-3xl">⚽</span>
+                <div>
+                    <h1 class="text-base md:text-lg font-black tracking-tight text-white flex items-center gap-1.5">
+                        <span>2026 월드컵 대표팀 등번호 찾기</span>
+                        <span class="text-[10px] bg-red-600 text-white font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">KOREA</span>
+                    </h1>
+                    <p class="text-[11px] text-slate-400 font-medium">탐색 알고리즘(순차 탐색 vs 이진 탐색) 효율성 실습</p>
+                </div>
+            </div>
+
+            <!-- Mode Switcher -->
+            <div class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700 gap-1">
+                <button id="btnModeRandom" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 bg-red-600 text-white shadow">
+                    <span>🔀</span> 카드 무작위 <span class="text-[9px] bg-red-800 px-1 py-0.5 rounded font-normal">순차 탐색</span>
+                </button>
+                <button id="btnModeSorted" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 text-slate-400 hover:text-white">
+                    <span>🔢</span> 카드 정렬 <span class="text-[9px] bg-slate-700 px-1 py-0.5 rounded font-normal">이진 탐색</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto w-full px-2 sm:px-4 py-3 flex-1 flex flex-col justify-between gap-3">
+
+        <!-- Top Educational Banner & Goal Status -->
+        <div class="bg-slate-800/90 border-2 border-slate-700 rounded-2xl p-4 md:p-5 shadow-2xl flex flex-wrap items-center justify-between gap-4">
+            <div class="flex-1 min-w-[280px]">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-red-950/90 border border-red-700 text-red-300 text-sm font-extrabold mb-2" id="modeBadge">
+                    <span class="text-base">💡</span> <span id="modeBadgeText">카드 무작위 배치 모드 (순차 탐색)</span>
+                </div>
+                <h2 id="targetText" class="text-xl md:text-2xl font-black text-white flex items-center gap-2">
+                    <span class="text-2xl">🎯</span> <span id="targetPlayerTitle" class="text-amber-400">'게임 시작'을 눌러 목표 선수를 찾으세요!</span>
+                </h2>
+                <p id="modeGuideText" class="text-sm sm:text-base text-slate-200 font-semibold mt-1.5 leading-relaxed">
+                    선수들의 정렬 여부를 확인하고, 탐색 알고리즘 원리에 맞게 다음 탐색 대상을 스스로 판단해보세요!
+                </p>
+            </div>
+
+            <!-- Start Button & Active Attempt Count -->
+            <div class="flex items-center gap-3">
+                <div class="bg-slate-900 border-2 border-slate-700 rounded-xl px-4 py-2 text-center min-w-[100px]">
+                    <div class="text-xs font-black text-slate-400 uppercase tracking-wider">현재 시도</div>
+                    <div id="clickCountText" class="text-2xl sm:text-3xl font-black text-emerald-400">0<span class="text-sm text-slate-400 font-normal">회</span></div>
+                </div>
+
+                <button id="btnStart" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-base px-6 py-3.5 rounded-xl shadow-lg transition active:scale-95 flex items-center gap-2">
+                    <span>▶️</span> <span id="btnStartText">게임 시작</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Hint Banner -->
+        <div id="hintBanner" class="bg-indigo-950/95 border-2 border-indigo-500 rounded-xl p-3.5 sm:p-4 text-sm sm:text-base text-indigo-100 flex items-center gap-3 hidden shadow-xl">
+            <span class="text-2xl sm:text-3xl">📢</span>
+            <div id="hintText" class="font-bold leading-relaxed text-slate-100">이진 탐색 힌트가 여기에 표시됩니다.</div>
+        </div>
+
+        <div class="relative bg-emerald-950/40 border-2 border-emerald-600/30 rounded-2xl p-2 sm:p-4 shadow-inner flex-1 flex flex-col justify-center min-h-[340px] overflow-hidden">
+            
+            <!-- Pitch Decorative Center Lines -->
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-10">
+                <div class="w-64 h-64 rounded-full border-4 border-white flex items-center justify-center">
+                    <div class="w-2 h-2 bg-white rounded-full"></div>
+                </div>
+            </div>
+
+            <div class="relative z-10 text-center mb-2">
+                <span class="text-[10px] sm:text-xs font-extrabold text-emerald-400 uppercase tracking-widest bg-emerald-950/90 px-3 py-1 rounded-full border border-emerald-800/80 shadow">
+                    2026 KOREA NATIONAL TEAM (10 PLAYERS)
+                </span>
+            </div>
+
+            <!-- Player Avatars Row (Exactly 10 Items fitting width without scrolling) -->
+            <div id="playersContainer" class="relative z-10 flex justify-between items-stretch gap-1 sm:gap-2 w-full max-w-full px-0.5 my-auto">
+                <!-- 10 Dynamic Player Avatar Cards injected here -->
+            </div>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xl grid grid-cols-1 md:grid-cols-3 gap-3">
+            
+            <!-- Sequential Search Stats Card -->
+            <div class="bg-slate-800/90 border-2 border-red-900/80 rounded-xl p-3.5 sm:p-4 flex flex-col justify-between shadow-md">
+                <div class="flex justify-between items-center border-b border-slate-700 pb-2 mb-2">
+                    <span class="text-sm sm:text-base font-black text-red-400 flex items-center gap-1.5">
+                        <span>🔀</span> 순차 탐색 통계
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <span id="statLinearCount" class="text-xs font-extrabold bg-red-950 text-red-300 px-2.5 py-1 rounded-full border border-red-800/60">0회 완료</span>
+                        <button id="btnResetLinear" class="text-xs bg-red-900/90 hover:bg-red-800 text-red-100 px-2 py-1 rounded-md font-bold transition">
+                            🔄 초기화
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-baseline justify-between my-2">
+                    <span class="text-xs sm:text-sm text-slate-300 font-bold">평균 클릭 횟수:</span>
+                    <span id="statLinearAvg" class="text-3xl sm:text-4xl font-black text-red-400">0.0<span class="text-sm font-normal text-slate-400 ml-1">회</span></span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-300 font-medium mt-1 leading-snug">무작위 데이터: 최악의 경우 10회 비교 (평균 ~5.5회)</p>
+            </div>
+
+            <!-- Binary Search Stats Card -->
+            <div class="bg-slate-800/90 border-2 border-indigo-900/80 rounded-xl p-3.5 sm:p-4 flex flex-col justify-between shadow-md">
+                <div class="flex justify-between items-center border-b border-slate-700 pb-2 mb-2">
+                    <span class="text-sm sm:text-base font-black text-indigo-400 flex items-center gap-1.5">
+                        <span>🔢</span> 이진 탐색 통계
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <span id="statBinaryCount" class="text-xs font-extrabold bg-indigo-950 text-indigo-300 px-2.5 py-1 rounded-full border border-indigo-800/60">0회 완료</span>
+                        <button id="btnResetBinary" class="text-xs bg-indigo-900/90 hover:bg-indigo-800 text-indigo-100 px-2 py-1 rounded-md font-bold transition">
+                            🔄 초기화
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-baseline justify-between my-2">
+                    <span class="text-xs sm:text-sm text-slate-300 font-bold">평균 클릭 횟수:</span>
+                    <span id="statBinaryAvg" class="text-3xl sm:text-4xl font-black text-indigo-400">0.0<span class="text-sm font-normal text-slate-400 ml-1">회</span></span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-300 font-medium mt-1 leading-snug">정렬된 데이터: 최대 4회 이내 무조건 탐색 성공</p>
+            </div>
+
+            <!-- Real-time Comparison Insight -->
+            <div class="bg-slate-800/90 border-2 border-emerald-900/80 rounded-xl p-3.5 sm:p-4 flex flex-col justify-between shadow-md">
+                <div class="text-sm sm:text-base font-black text-emerald-400 flex items-center gap-1.5 border-b border-slate-700 pb-2 mb-2">
+                    <span>⚡</span> 알고리즘 효율성 비교
+                </div>
+                <div id="comparisonInsightText" class="text-sm sm:text-base text-slate-200 font-bold my-auto leading-relaxed">
+                    두 모드로 게임을 각각 여러 번 실행해보세요! <br>평균 시도 횟수가 자동으로 비교됩니다.
+                </div>
+                <button id="btnResetStats" class="mt-2 text-xs text-slate-400 hover:text-rose-400 text-right font-bold transition">
+                    🔄 전체 통계 기록 초기화
+                </button>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800 py-2.5 text-center text-xs text-slate-400 bg-slate-950">
+        2026 대한민국 월드컵 대표팀 탐색 알고리즘 학습 교구 &copy; 정보 수업용
+    </footer>
+
+    <div id="successModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-slate-900 border-2 border-emerald-500 rounded-3xl max-w-lg w-full p-6 text-center shadow-2xl relative overflow-hidden">
+            <div class="text-6xl mb-2">🎉</div>
+            <h3 class="text-2xl sm:text-3xl font-black text-white mb-1">선수 탐색 성공!</h3>
+            <p id="modalSubTitle" class="text-emerald-400 font-extrabold text-base sm:text-lg mb-4">손흥민 (등번호 7번)을(를) 찾았습니다!</p>
+
+            <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 mb-5 text-left text-sm sm:text-base text-slate-200 space-y-2.5">
+                <div class="flex justify-between items-center border-b border-slate-700 pb-2">
+                    <span class="font-bold text-slate-400">탐색 방법:</span>
+                    <span id="modalModeText" class="font-black text-white">카드 무작위 (순차 탐색)</span>
+                </div>
+                <div class="flex justify-between items-center border-b border-slate-700 pb-2">
+                    <span class="font-bold text-slate-400">이번 게임 시도 횟수:</span>
+                    <span id="modalClicksText" class="font-black text-emerald-400 text-lg">3 회</span>
+                </div>
+                <p id="modalAlgoDesc" class="text-slate-200 leading-relaxed pt-1 font-medium">
+                    알고리즘 설명 텍스트
+                </p>
+            </div>
+
+            <button id="btnCloseModal" class="w-full py-3.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-base rounded-xl shadow-lg transition active:scale-95">
+                다음 선수 찾기 (다시 시작)
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 10 Key South Korea National Football Players Data (2026 World Cup Squad)
+        const PLAYERS_DATA = [
+            { id: 4, name: "김민재", position: "DF", club: "바이에른 뮌헨", jersey: 4, hairColor: "#1e1e1e", skinColor: "#f1c27d" },
+            { id: 6, name: "황인범", position: "MF", club: "페예노르트", jersey: 6, hairColor: "#2b1810", skinColor: "#ffdbac" },
+            { id: 7, name: "손흥민", position: "FW", club: "토트넘 홋스퍼", jersey: 7, hairColor: "#0f0f0f", skinColor: "#f1c27d" },
+            { id: 8, name: "백승호", position: "MF", club: "버밍엄 시티", jersey: 8, hairColor: "#332211", skinColor: "#f1c27d" },
+            { id: 9, name: "조규성", position: "FW", club: "미트윌란", jersey: 9, hairColor: "#111111", skinColor: "#e0ac69" },
+            { id: 10, name: "이재성", position: "MF", club: "마인츠", jersey: 10, hairColor: "#222222", skinColor: "#f1c27d" },
+            { id: 11, name: "황희찬", position: "FW", club: "울버햄튼", jersey: 11, hairColor: "#1a1a1a", skinColor: "#e0ac69" },
+            { id: 18, name: "이강인", position: "MF", club: "파리 생제르맹", jersey: 18, hairColor: "#0d0d0d", skinColor: "#ffdbac" },
+            { id: 21, name: "조현우", position: "GK", club: "울산 HD", jersey: 21, hairColor: "#3a2510", skinColor: "#ffdbac" },
+            { id: 22, name: "설영우", position: "DF", club: "즈베즈다", jersey: 22, hairColor: "#1c1c1c", skinColor: "#f1c27d" }
+        ];
+
+        // Global State
+        const state = {
+            mode: "random",         // 'random' (Linear) | 'sorted' (Binary)
+            players: [],            // Active array of player objects
+            targetPlayer: null,     // Selected target player
+            flippedIndices: [],     // Indices of currently flipped players
+            clickCount: 0,          // Total clicks in current round
+            gameState: "idle",      // 'idle' | 'playing' | 'found'
+            binaryLow: 0,
+            binaryHigh: 9,
+            
+            // Accumulated Stats State
+            stats: {
+                linear: { count: 0, totalClicks: 0 },
+                binary: { count: 0, totalClicks: 0 }
+            }
+        };
+
+        // DOM Elements
+        const btnModeRandom = document.getElementById("btnModeRandom");
+        const btnModeSorted = document.getElementById("btnModeSorted");
+        const modeBadgeText = document.getElementById("modeBadgeText");
+        const modeGuideText = document.getElementById("modeGuideText");
+        const targetPlayerTitle = document.getElementById("targetPlayerTitle");
+        const clickCountText = document.getElementById("clickCountText");
+        const btnStart = document.getElementById("btnStart");
+        const btnStartText = document.getElementById("btnStartText");
+        const playersContainer = document.getElementById("playersContainer");
+        const hintBanner = document.getElementById("hintBanner");
+        const hintText = document.getElementById("hintText");
+
+        // Stats DOM Elements
+        const statLinearCount = document.getElementById("statLinearCount");
+        const statLinearAvg = document.getElementById("statLinearAvg");
+        const statBinaryCount = document.getElementById("statBinaryCount");
+        const statBinaryAvg = document.getElementById("statBinaryAvg");
+        const comparisonInsightText = document.getElementById("comparisonInsightText");
+        const btnResetStats = document.getElementById("btnResetStats");
+        const btnResetLinear = document.getElementById("btnResetLinear");
+        const btnResetBinary = document.getElementById("btnResetBinary");
+
+        // Modal Elements
+        const successModal = document.getElementById("successModal");
+        const modalSubTitle = document.getElementById("modalSubTitle");
+        const modalModeText = document.getElementById("modalModeText");
+        const modalClicksText = document.getElementById("modalClicksText");
+        const modalAlgoDesc = document.getElementById("modalAlgoDesc");
+        const btnCloseModal = document.getElementById("btnCloseModal");
+
+        function initApp() {
+            setupEventListeners();
+            setMode("random");
+            updateStatsUI();
+        }
+
+        function setMode(newMode) {
+            state.mode = newMode;
+            state.gameState = "idle";
+            state.clickCount = 0;
+            state.flippedIndices = [];
+            
+            clickCountText.textContent = "0";
+            hintBanner.classList.add("hidden");
+
+            if (state.mode === "random") {
+                btnModeRandom.className = "mode-btn px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 bg-red-600 text-white shadow";
+                btnModeSorted.className = "mode-btn px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 text-slate-400 hover:text-white";
+                
+                modeBadgeText.textContent = "카드 무작위 배치 모드 (순차 탐색)";
+                modeGuideText.textContent = "선수들이 무작위로 서 있습니다. 목표 선수를 찾기 위해 어느 위치부터 순서대로 찾아야 할지 생각해서 클릭해보세요!";
+            } else {
+                btnModeSorted.className = "mode-btn px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 bg-indigo-600 text-white shadow";
+                btnModeRandom.className = "mode-btn px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 text-slate-400 hover:text-white";
+                
+                modeBadgeText.textContent = "카드 정렬 배치 모드 (이진 탐색)";
+                modeGuideText.textContent = "선수들이 등번호순으로 정렬되어 있습니다. 남은 탐색 범위의 '정중앙' 위치를 스스로 계산해서 클릭해보세요!";
+            }
+
+            resetBoard();
+        }
+
+        function resetBoard() {
+            let copy = JSON.parse(JSON.stringify(PLAYERS_DATA));
+
+            if (state.mode === "random") {
+                // Fisher-Yates Shuffle
+                for (let i = copy.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [copy[i], copy[j]] = [copy[j], copy[i]];
+                }
+            } else {
+                // Ascending Jersey Number Order
+                copy.sort((a, b) => a.jersey - b.jersey);
+            }
+
+            state.players = copy;
+            state.binaryLow = 0;
+            state.binaryHigh = state.players.length - 1;
+            state.flippedIndices = [];
+            state.clickCount = 0;
+            clickCountText.textContent = "0";
+
+            if (state.gameState === "playing") {
+                // Select Random Target Player
+                const randomIndex = Math.floor(Math.random() * state.players.length);
+                state.targetPlayer = state.players[randomIndex];
+                targetPlayerTitle.innerHTML = `<span class="text-white font-black">${state.targetPlayer.name}</span> <span class="text-amber-400 font-extrabold">(등번호 ${state.targetPlayer.jersey}번)</span>을(를) 찾아라!`;
+                btnStartText.textContent = "다시 시작";
+
+                // Initial algorithm guide hint
+                hintBanner.classList.remove("hidden");
+                if (state.mode === "random") {
+                    hintText.innerHTML = `💡 <b>순차 탐색 시작:</b> 맨 앞 선수부터 차례대로 탐색해야 합니다. 가장 먼저 어느 선수를 확인해야 할까요?`;
+                } else {
+                    hintText.innerHTML = `💡 <b>이진 탐색 시작:</b> 전체 범위(<b>1번째 ~ 10번째</b>) 중에서 가장 효과적인 <b>정중앙(가운데) 위치</b>는 어디일까요? 직접 계산하여 클릭해보세요! <span class="text-xs text-indigo-300">(💡 팁: 시작과 끝의 중간 위치)</span>`;
+                }
+            } else {
+                state.targetPlayer = null;
+                targetPlayerTitle.textContent = "'게임 시작' 버튼을 눌러 목표 선수를 찾으세요!";
+                btnStartText.textContent = "게임 시작";
+            }
+
+            renderPlayerCards();
+        }
+
+        function getPlayerSVG(player, isBack, isTarget) {
+            const skin = player.skinColor || "#f1c27d";
+            const hair = player.hairColor || "#1e1e1e";
+            
+            if (!isBack) {
+                // FRONT VIEW: Upper Body (Bust / Torso portrait)
+                return `
+                    <svg viewBox="0 0 100 110" class="w-full h-full drop-shadow-lg">
+                        <!-- Background Glow / Circle -->
+                        <circle cx="50" cy="55" r="45" fill="#1e293b" opacity="0.4"/>
+                        
+                        <!-- Neck -->
+                        <rect x="44" y="52" width="12" height="14" rx="2" fill="${skin}" />
+                        
+                        <!-- Face Base -->
+                        <path d="M 32 32 C 32 52, 68 52, 68 32 C 68 18, 32 18, 32 32 Z" fill="${skin}" />
+                        <!-- Ears -->
+                        <circle cx="31" cy="35" r="3.5" fill="${skin}" />
+                        <circle cx="69" cy="35" r="3.5" fill="${skin}" />
+                        
+                        <!-- Hair Back & Front Styling -->
+                        <path d="M 30 30 C 30 12, 70 12, 70 30 C 65 18, 35 18, 30 30 Z" fill="${hair}" />
+                        <path d="M 31 26 C 40 18, 60 18, 69 26 C 62 21, 38 21, 31 26 Z" fill="${hair}" />
+                        
+                        <!-- Facial Features (Eyes, Eyebrows, Smile) -->
+                        <path d="M 38 26 Q 42 24 45 26" stroke="${hair}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+                        <path d="M 55 26 Q 58 24 62 26" stroke="${hair}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+                        <circle cx="41.5" cy="31" r="2" fill="#0f172a" />
+                        <circle cx="58.5" cy="31" r="2" fill="#0f172a" />
+                        <path d="M 44 41 Q 50 46 56 41" stroke="#dc2626" stroke-width="2" fill="none" stroke-linecap="round"/>
+
+                        <!-- Upper Body / Korea Jersey Torso -->
+                        <path d="M 12 105 L 20 64 Q 50 58 80 64 L 88 105 Z" fill="#dc2626" stroke="#991b1b" stroke-width="2"/>
+                        <!-- Shoulder Sleeves Detail -->
+                        <path d="M 12 105 L 20 64 L 32 62 L 26 105 Z" fill="#b91c1c" />
+                        <path d="M 88 105 L 80 64 L 68 62 L 74 105 Z" fill="#b91c1c" />
+
+                        <!-- Black Collar Collar Accent -->
+                        <path d="M 40 62 L 50 72 L 60 62 Q 50 66 40 62 Z" fill="#0f172a"/>
+                        
+                        <!-- KFA Crest Emblem -->
+                        <rect x="30" y="72" width="10" height="13" rx="1.5" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+                        <path d="M 30 72 L 40 72 L 35 83 Z" fill="#0f172a"/>
+                        <!-- Taegeuk Accent Line -->
+                        <line x1="50" y1="72" x2="50" y2="105" stroke="#0f172a" stroke-width="2.5" />
+                    </svg>
+                `;
+            } else {
+                // BACK VIEW: Upper Body (Bust / Torso showing Name & Big Yellow Jersey Number)
+                const mainColor = isTarget ? "#047857" : "#dc2626";
+                const strokeColor = isTarget ? "#065f46" : "#991b1b";
+                const shadowColor = isTarget ? "#022c22" : "#7f1d1d";
+
+                return `
+                    <svg viewBox="0 0 100 110" class="w-full h-full drop-shadow-lg">
+                        <!-- Background Glow -->
+                        <circle cx="50" cy="55" r="45" fill="#1e293b" opacity="0.4"/>
+                        
+                        <!-- Neck Back -->
+                        <rect x="44" y="50" width="12" height="14" rx="2" fill="${skin}" />
+                        
+                        <!-- Head Back (Hair covered) -->
+                        <circle cx="50" cy="33" r="19" fill="${hair}" />
+                        <path d="M 31 35 C 31 16, 69 16, 69 35 Z" fill="${hair}" />
+
+                        <!-- Upper Body Back / Korea Jersey -->
+                        <path d="M 12 105 L 20 62 Q 50 56 80 62 L 88 105 Z" fill="${mainColor}" stroke="${strokeColor}" stroke-width="2"/>
+                        <!-- Shoulder Trim -->
+                        <path d="M 12 105 L 20 62 L 32 60 L 26 105 Z" fill="${shadowColor}" />
+                        <path d="M 88 105 L 80 62 L 68 60 L 74 105 Z" fill="${shadowColor}" />
+                        
+                        <!-- Black Side & Collar Lines -->
+                        <path d="M 40 60 Q 50 63 60 60" stroke="#0f172a" stroke-width="3" fill="none"/>
+                        <line x1="50" y1="62" x2="50" y2="105" stroke="#0f172a" stroke-width="2.5" />
+
+                        <!-- Player Name Back -->
+                        <text x="50" y="73" font-size="10" font-weight="900" fill="#ffffff" text-anchor="middle" font-family="Pretendard">${player.name}</text>
+                        
+                        <!-- Big Yellow Jersey Number -->
+                        <text x="50" y="101" font-size="28" font-weight="900" fill="#fbbf24" stroke="#78350f" stroke-width="0.8" text-anchor="middle" font-family="Pretendard">${player.jersey}</text>
+                    </svg>
+                `;
+            }
+        }
+
+        function renderPlayerCards() {
+            playersContainer.innerHTML = "";
+
+            state.players.forEach((player, idx) => {
+                const isFlipped = state.flippedIndices.includes(idx);
+                const isTarget = state.targetPlayer && player.jersey === state.targetPlayer.jersey;
+
+                // Card Wrapper (Flex-1 fitting 10 cards within container width)
+                const cardWrapper = document.createElement("div");
+                cardWrapper.className = "perspective-1000 flex-1 min-w-0 max-w-[110px] h-[220px] sm:h-[250px] cursor-pointer transition-all duration-300";
+
+                const cardInner = document.createElement("div");
+                cardInner.className = `transform-style-3d w-full h-full relative rounded-xl shadow-lg transition-all duration-500 ${isFlipped ? 'flipped' : ''}`;
+
+                // --- FRONT SIDE (Player Front View Avatar - Unclicked) ---
+                const frontSide = document.createElement("div");
+                frontSide.className = "backface-hidden absolute inset-0 bg-slate-900/90 border-2 border-red-600/70 rounded-xl p-1 sm:p-1.5 flex flex-col justify-between items-center text-center shadow-md hover:border-amber-400 hover:scale-[1.02] transition";
+                
+                frontSide.innerHTML = `
+                    <div class="text-[9px] text-red-400 font-extrabold tracking-tight">선수 ${idx + 1}</div>
+                    
+                    <div class="w-full h-32 sm:h-36 my-auto flex items-center justify-center p-0.5">
+                        ${getPlayerSVG(player, false, false)}
+                    </div>
+
+                    <div class="bg-red-600/90 text-white font-extrabold text-[10px] sm:text-xs py-0.5 rounded-md w-full shadow-xs">
+                        클릭하여 확인
+                    </div>
+                `;
+
+                // --- BACK SIDE (Player Turned Around showing Jersey Number) ---
+                const backSide = document.createElement("div");
+                let backBorderClass = "";
+                let backBadgeText = "";
+                let backBadgeBg = "";
+
+                if (isFlipped) {
+                    if (isTarget) {
+                        // Found target: Bright Emerald Glow Border
+                        backBorderClass = "border-4 border-emerald-400 bg-emerald-950/95 shadow-[0_0_18px_rgba(52,211,153,0.8)] z-20";
+                        backBadgeText = "🎯 목표 발견!";
+                        backBadgeBg = "bg-emerald-400 text-slate-950 font-black";
+                    } else {
+                        // Clicked/Searched but not target: Bright Amber/Yellow Glow Border
+                        backBorderClass = "border-4 border-amber-400 bg-slate-900/95 shadow-[0_0_15px_rgba(251,191,36,0.6)] z-10";
+                        backBadgeText = `🔍 확인됨 (${player.jersey}번)`;
+                        backBadgeBg = "bg-amber-400 text-slate-950 font-black";
+                    }
+                } else {
+                    backBorderClass = "border-2 border-slate-700 bg-slate-900/95";
+                    backBadgeText = `등번호 ${player.jersey}번`;
+                    backBadgeBg = "text-slate-400 font-extrabold";
+                }
+
+                backSide.className = `rotate-y-180 backface-hidden absolute inset-0 rounded-xl p-1 sm:p-1.5 flex flex-col justify-between items-center text-center shadow-2xl ${backBorderClass}`;
+
+                backSide.innerHTML = `
+                    <div class="text-[9px] px-1.5 py-0.5 rounded-full shadow-sm ${backBadgeBg}">
+                        ${backBadgeText}
+                    </div>
+
+                    <div class="w-full h-32 sm:h-36 my-auto flex items-center justify-center p-0.5">
+                        ${getPlayerSVG(player, true, isTarget)}
+                    </div>
+
+                    <div class="w-full bg-slate-800/90 border border-slate-700/80 rounded-md py-0.5">
+                        <div class="text-[11px] sm:text-xs font-black text-amber-400 leading-none">${player.name}</div>
+                        <div class="text-[8px] text-slate-400 font-medium scale-90">${player.position} · ${player.club}</div>
+                    </div>
+                `;
+
+                cardInner.appendChild(frontSide);
+                cardInner.appendChild(backSide);
+                cardWrapper.appendChild(cardInner);
+
+                cardWrapper.addEventListener("click", () => handlePlayerClick(idx));
+                playersContainer.appendChild(cardWrapper);
+            });
+        }
+
+        function handlePlayerClick(index) {
+            if (state.gameState !== "playing") {
+                showToast("먼저 '게임 시작' 버튼을 눌러주세요!");
+                return;
+            }
+
+            if (state.flippedIndices.includes(index)) {
+                showToast("이미 등번호를 확인한 선수입니다.");
+                return;
+            }
+
+            // Strict Algorithm Rule Enforcement
+            if (state.mode === "random") {
+                const expectedIndex = state.flippedIndices.length;
+                if (index !== expectedIndex) {
+                    showToast(`⚠️ 순차 탐색 규칙 위반! 순서대로 차례차례 확인해야 합니다.`);
+                    hintBanner.classList.remove("hidden");
+                    hintText.innerHTML = `⚠️ <b>순차 탐색 규칙 위반:</b> 맨 앞부터 하나도 빠짐없이 순서대로 확인해야 합니다. 현재 탐색해야 할 순서가 몇 번째인지 다시 생각해보세요!`;
+                    return;
+                }
+            } else if (state.mode === "sorted") {
+                const expectedMid = Math.floor((state.binaryLow + state.binaryHigh) / 2);
+                if (index !== expectedMid) {
+                    showToast(`⚠️ 이진 탐색 규칙 위반! 현재 탐색 범위의 '정중앙' 선수를 찾아 클릭하세요.`);
+                    hintBanner.classList.remove("hidden");
+                    hintText.innerHTML = `⚠️ <b>이진 탐색 규칙 위반:</b> 현재 남은 범위(<b>${state.binaryLow + 1}번째 ~ ${state.binaryHigh + 1}번째</b>)의 정중앙 위치를 선택해야 합니다.<br>📐 <b>위치 계산법:</b> (${state.binaryLow + 1} + ${state.binaryHigh + 1}) ÷ 2 공식으로 가운데 순서를 다시 찾아보세요!`;
+                    return;
+                }
+            }
+
+            // Flip Card
+            state.flippedIndices.push(index);
+            state.clickCount++;
+            clickCountText.textContent = state.clickCount;
+
+            const clickedPlayer = state.players[index];
+
+            renderPlayerCards();
+
+            // Match Check
+            if (clickedPlayer.jersey === state.targetPlayer.jersey) {
+                state.gameState = "found";
+                
+                // Record Stats
+                if (state.mode === "random") {
+                    state.stats.linear.count++;
+                    state.stats.linear.totalClicks += state.clickCount;
+                } else {
+                    state.stats.binary.count++;
+                    state.stats.binary.totalClicks += state.clickCount;
+                }
+                
+                updateStatsUI();
+
+                setTimeout(() => {
+                    showSuccessModal();
+                }, 600);
+            } else {
+                // Binary Search Narrowing Hint
+                if (state.mode === "sorted") {
+                    hintBanner.classList.remove("hidden");
+                    if (clickedPlayer.jersey < state.targetPlayer.jersey) {
+                        state.binaryLow = index + 1;
+                        hintText.innerHTML = `🔍 <b>탐색 결과:</b> ${clickedPlayer.name}(등번호 ${clickedPlayer.jersey}번)는 찾는 목표(<b>${state.targetPlayer.jersey}번</b>)보다 <b>작습니다.</b><br>💡 목표 등번호가 더 크므로, 스스로 어느 방향으로 탐색 범위를 축소해야 할지 판단하여 다음 정중앙 위치를 선택해보세요!`;
+                    } else {
+                        state.binaryHigh = index - 1;
+                        hintText.innerHTML = `🔍 <b>탐색 결과:</b> ${clickedPlayer.name}(등번호 ${clickedPlayer.jersey}번)는 찾는 목표(<b>${state.targetPlayer.jersey}번</b>)보다 <b>큽니다.</b><br>💡 목표 등번호가 더 작으므로, 스스로 어느 방향으로 탐색 범위를 축소해야 할지 판단하여 다음 정중앙 위치를 선택해보세요!`;
+                    }
+                } else {
+                    hintBanner.classList.remove("hidden");
+                    hintText.innerHTML = `❌ ${clickedPlayer.name}(등번호 ${clickedPlayer.jersey}번)은(는) 찾는 선수가 아닙니다. 순차 탐색 원리에 따라 다음으로 확인해야 할 순서를 생각해서 클릭해보세요!`;
+                }
+            }
+        }
+
+        function updateStatsUI() {
+            const linearCount = state.stats.linear.count;
+            const linearAvg = linearCount > 0 ? (state.stats.linear.totalClicks / linearCount).toFixed(1) : "0.0";
+
+            const binaryCount = state.stats.binary.count;
+            const binaryAvg = binaryCount > 0 ? (state.stats.binary.totalClicks / binaryCount).toFixed(1) : "0.0";
+
+            statLinearCount.textContent = `${linearCount}회 완료`;
+            statLinearAvg.innerHTML = `${linearAvg}<span class="text-xs font-normal text-slate-400 ml-0.5">회</span>`;
+
+            statBinaryCount.textContent = `${binaryCount}회 완료`;
+            statBinaryAvg.innerHTML = `${binaryAvg}<span class="text-xs font-normal text-slate-400 ml-0.5">회</span>`;
+
+            // Comparison Insight Calculation
+            if (linearCount > 0 && binaryCount > 0) {
+                const lAvg = parseFloat(linearAvg);
+                const bAvg = parseFloat(binaryAvg);
+
+                if (bAvg < lAvg) {
+                    const diff = ((lAvg - bAvg) / lAvg * 100).toFixed(0);
+                    comparisonInsightText.innerHTML = `
+                        🔥 <b>이진 탐색 승리!</b><br>
+                        이진 탐색(평균 ${bAvg}회)이 순차 탐색(평균 ${lAvg}회)보다 
+                        <span class="text-emerald-400 font-black">${diff}% 더 적은 클릭</span>으로 선수를 찾아냈습니다!
+                    `;
+                } else if (bAvg === lAvg) {
+                    comparisonInsightText.innerHTML = `
+                        🤝 <b>동일한 평균 시도 횟수!</b><br>
+                        더 많은 시도를 해보면 데이터량이 늘어남에 따라 이진 탐색의 압도적 효율성을 확인할 수 있습니다.
+                    `;
+                } else {
+                    comparisonInsightText.innerHTML = `
+                        📊 <b>실험 계속 진행 중</b><br>
+                        데이터가 10개일 때 순차 탐색에서 운 좋게 빠르게 찾았더라도, 시도가 누적되면 이진 탐색이 훨씬 유리해집니다!
+                    `;
+                }
+            } else {
+                comparisonInsightText.innerHTML = `
+                    두 모드로 각각 2~3회 이상 게임을 실행해보세요!<br>
+                    평균 클릭 횟수가 자동으로 누적 비교됩니다.
+                `;
+            }
+        }
+
+        function showSuccessModal() {
+            modalSubTitle.textContent = `${state.targetPlayer.name} (등번호 ${state.targetPlayer.jersey}번)을(를) 완벽히 찾아냈습니다!`;
+            modalModeText.textContent = state.mode === "random" ? "카드 무작위 (순차 탐색)" : "카드 정렬 (이진 탐색)";
+            modalClicksText.textContent = `${state.clickCount} 회`;
+
+            if (state.mode === "random") {
+                modalAlgoDesc.innerHTML = `
+                    <b>🔍 순차 탐색 (Linear Search)</b><br>
+                    데이터가 무작위일 때는 맨 앞부터 하나씩 순서대로 확인해야 합니다. <br>
+                    10명 중 최악의 경우 <b>10번 모두</b> 찾아야 하지만, 평균적으로 약 5~6번이 소요됩니다.
+                `;
+            } else {
+                modalAlgoDesc.innerHTML = `
+                    <b>⚡ 이진 탐색 (Binary Search)</b><br>
+                    데이터가 등번호순으로 정렬되어 있으면 중앙값을 확인하여 탐색 범위를 <b>절반씩(10명 → 5명 → 2명)</b> 획기적으로 줄일 수 있습니다. <br>
+                    10명 중 최대 <b>4번의 클릭</b>만으로 무조건 찾아냅니다!
+                `;
+            }
+
+            successModal.classList.remove("hidden");
+        }
+
+        function showToast(msg) {
+            const toast = document.createElement("div");
+            toast.className = "fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-amber-300 border-2 border-amber-400 px-5 py-3 rounded-2xl shadow-2xl text-sm md:text-base font-black z-50 animate-bounce text-center";
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2500);
+        }
+
+        function setupEventListeners() {
+            btnModeRandom.addEventListener("click", () => setMode("random"));
+            btnModeSorted.addEventListener("click", () => setMode("sorted"));
+
+            btnStart.addEventListener("click", () => {
+                state.gameState = "playing";
+                hintBanner.classList.add("hidden");
+                resetBoard();
+            });
+
+            btnCloseModal.addEventListener("click", () => {
+                successModal.classList.add("hidden");
+                state.gameState = "playing";
+                hintBanner.classList.add("hidden");
+                resetBoard();
+            });
+
+            // Specific Reset Buttons for each Search Algorithm
+            btnResetLinear.addEventListener("click", () => {
+                state.stats.linear = { count: 0, totalClicks: 0 };
+                updateStatsUI();
+                showToast("순차 탐색 통계가 초기화되었습니다.");
+            });
+
+            btnResetBinary.addEventListener("click", () => {
+                state.stats.binary = { count: 0, totalClicks: 0 };
+                updateStatsUI();
+                showToast("이진 탐색 통계가 초기화되었습니다.");
+            });
+
+            btnResetStats.addEventListener("click", () => {
+                state.stats = {
+                    linear: { count: 0, totalClicks: 0 },
+                    binary: { count: 0, totalClicks: 0 }
+                };
+                updateStatsUI();
+                showToast("전체 통계 기록이 초기화되었습니다.");
+            });
+        }
+
+        window.onload = function() {
+            initApp();
+        };
+    </script>
+</body>
+</html>
