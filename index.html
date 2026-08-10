@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>숫자 카드 자유 탐색 게임 - by 경리T</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Canvas Confetti for victory celebration -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+    
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+    }
+
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+
+    .transform-style-3d {
+      transform-style: preserve-3d;
+    }
+
+    .card-inner {
+      transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .rotate-y-180 {
+      transform: rotateY(180deg) !important;
+    }
+
+    .card-shadow {
+      box-shadow: 0 10px 25px -5px rgba(244, 114, 182, 0.25), 0 8px 10px -6px rgba(244, 114, 182, 0.15);
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-rose-50 via-pink-50 to-fuchsia-50 min-h-screen text-slate-800 flex flex-col justify-between p-4 md:p-8">
+
+  <div class="max-w-5xl mx-auto w-full">
+    <!-- Header -->
+    <header class="text-center mb-6">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-pink-100 text-pink-800 font-bold text-xs md:text-sm mb-3 shadow-sm border border-pink-200">
+        <i class="fa-solid fa-lightbulb text-pink-500"></i>
+        <span>알고리즘 사전 체험 활동</span>
+      </div>
+      <h1 class="text-3xl md:text-4xl font-extrabold text-slate-800 mb-2 tracking-tight flex items-center justify-center gap-2 flex-wrap">
+        <span>🔍 숫자 카드 자유 탐색 게임</span>
+        <span class="text-xs md:text-sm font-semibold text-pink-600 bg-pink-100/80 border border-pink-300 px-3 py-1 rounded-full shadow-sm">by 경리T</span>
+      </h1>
+      <p class="text-slate-600 text-sm md:text-base max-w-xl mx-auto">
+        뒤집힌 10장의 카드 속에 숨겨진 <span class="font-bold text-pink-600">목표 숫자</span>를 찾아보세요! <br class="hidden sm:inline">
+        과연 몇 번 만에 찾을 수 있을까요?
+      </p>
+    </header>
+
+    <!-- Game Control & Target Banner -->
+    <div class="bg-white/80 backdrop-blur-md rounded-2xl p-5 md:p-6 mb-8 shadow-xl border border-white/60 flex flex-col md:flex-row items-center justify-between gap-4 card-shadow">
+      
+      <!-- Target Display -->
+      <div class="flex items-center gap-4 bg-gradient-to-r from-pink-500 via-rose-500 to-fuchsia-500 text-white px-6 py-3.5 rounded-2xl shadow-md w-full md:w-auto justify-center">
+        <div class="text-left">
+          <span class="text-xs text-pink-100 uppercase tracking-wider block font-semibold">찾아야 할 목표</span>
+          <div class="text-2xl md:text-3xl font-black flex items-center gap-2">
+            <span>숫자</span>
+            <span id="targetDisplay" class="bg-amber-300 text-slate-900 px-3 py-0.5 rounded-xl text-3xl md:text-4xl shadow-inner font-mono">?</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Attempt Counter -->
+      <div class="flex items-center gap-6 justify-center w-full md:w-auto">
+        <div class="text-center px-4 py-1">
+          <span class="text-xs text-slate-500 font-bold block mb-1">현재 판 클릭 수</span>
+          <span id="currentClicks" class="text-3xl md:text-4xl font-black text-pink-600 font-mono">0</span>
+          <span class="text-xs text-slate-400 font-medium">회</span>
+        </div>
+        <div class="h-10 w-px bg-slate-200"></div>
+        <div class="text-center px-4 py-1">
+          <span class="text-xs text-slate-500 font-bold block mb-1">탐색 상태</span>
+          <span id="statusBadge" class="inline-block px-3 py-1 text-xs font-bold rounded-full bg-slate-100 text-slate-600">
+            진행 중...
+          </span>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2 w-full md:w-auto justify-end">
+        <button id="btnNewGame" onclick="startNewRound()" class="flex-1 md:flex-none px-5 py-3 bg-pink-500 hover:bg-pink-600 active:scale-95 text-white font-bold rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 text-sm cursor-pointer">
+          <i class="fa-solid fa-rotate-right"></i>
+          <span>새 라운드 (카드 섞기)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Cards Container -->
+    <div class="mb-8">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <span class="text-xs font-bold text-slate-600 flex items-center gap-1">
+          <i class="fa-solid fa-hand-pointer text-pink-500"></i> 카드를 클릭하여 뒤집으세요 (1~10 무작위 배치)
+        </span>
+        <div class="flex items-center gap-2 bg-pink-100/70 px-3 py-1 rounded-lg border border-pink-200">
+          <label for="modeToggle" class="text-xs text-pink-900 font-bold cursor-pointer select-none">숫자 정렬하기:</label>
+          <input type="checkbox" id="modeToggle" onchange="toggleSortMode()" class="w-4 h-4 text-pink-600 rounded focus:ring-pink-500 cursor-pointer accent-pink-500">
+        </div>
+      </div>
+
+      <!-- 10 Cards Grid -->
+      <div id="cardsGrid" class="grid grid-cols-5 sm:grid-cols-10 gap-2 md:gap-3">
+        <!-- Cards generated dynamically via JS -->
+      </div>
+    </div>
+
+    <!-- Statistics Section -->
+    <div class="bg-white/90 backdrop-blur-md rounded-2xl p-6 shadow-xl border border-white/60 mb-8 card-shadow">
+      <div class="flex items-center justify-between mb-4 border-b pb-3 border-pink-100">
+        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-chart-line text-pink-500"></i>
+          <span>실시간 탐색 통계</span>
+        </h2>
+        <button onclick="resetStats()" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 border border-rose-200 cursor-pointer">
+          <i class="fa-solid fa-trash-can"></i>
+          <span>통계 초기화</span>
+        </button>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bg-pink-50/70 border border-pink-100 rounded-xl p-4 text-center">
+          <span class="text-xs font-bold text-pink-500 uppercase tracking-wider block mb-1">총 완료 판 수</span>
+          <span id="statGames" class="text-2xl md:text-3xl font-extrabold text-pink-900 font-mono">0</span>
+          <span class="text-xs text-pink-500 font-medium">판</span>
+        </div>
+        <div class="bg-rose-50/70 border border-rose-100 rounded-xl p-4 text-center">
+          <span class="text-xs font-bold text-rose-500 uppercase tracking-wider block mb-1">평균 클릭 수</span>
+          <span id="statAvg" class="text-2xl md:text-3xl font-extrabold text-rose-900 font-mono">0.0</span>
+          <span class="text-xs text-rose-500 font-medium">회</span>
+        </div>
+        <div class="bg-fuchsia-50/70 border border-fuchsia-100 rounded-xl p-4 text-center">
+          <span class="text-xs font-bold text-fuchsia-500 uppercase tracking-wider block mb-1">최단 기록 (최선)</span>
+          <span id="statMin" class="text-2xl md:text-3xl font-extrabold text-fuchsia-900 font-mono">-</span>
+        </div>
+        <div class="bg-purple-50/70 border border-purple-100 rounded-xl p-4 text-center">
+          <span class="text-xs font-bold text-purple-500 uppercase tracking-wider block mb-1">최장 기록 (최악)</span>
+          <span id="statMax" class="text-2xl md:text-3xl font-extrabold text-purple-900 font-mono">-</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Educational Reflection / Hint Card -->
+    <div class="bg-gradient-to-r from-pink-50 to-rose-50 border border-pink-200/80 rounded-2xl p-5 text-pink-950 text-sm leading-relaxed shadow-sm">
+      <div class="font-bold text-base mb-1 flex items-center gap-2 text-pink-900">
+        <i class="fa-solid fa-graduation-cap text-pink-600"></i> Think & Connect: 생각해보아요!
+      </div>
+      <ul class="list-disc list-inside space-y-1.5 text-xs md:text-sm text-pink-900/80 pl-1">
+        <li>카드가 무작위로 섞여 있을 때, 원하는 숫자를 찾으려면 평균 몇 번 클릭해야 할까요?</li>
+        <li>오른쪽 위의 <strong class="text-pink-900">[숫자 정렬하기]</strong> 옵션을 켜고 카드가 1부터 10까지 순서대로 배치되었을 때, 어떤 전략으로 카드를 뒤집으면 더 빨리 찾을 수 있을까요?</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="text-center text-xs text-slate-400 mt-8 py-4">
+    탐색 알고리즘 학습용 인터랙티브 소프트웨어 | Created by 경리T
+  </footer>
+
+  <script>
+    const CARD_COUNT = 10;
+    let cards = [];
+    let targetNumber = 0;
+    let currentClicks = 0;
+    let isFound = false;
+    let isSortedMode = false;
+
+    // Cumulative Statistics State
+    let stats = {
+      completedGames: 0,
+      totalClicks: 0,
+      minClicks: null,
+      maxClicks: null
+    };
+
+    // DOM Elements
+    const cardsGrid = document.getElementById('cardsGrid');
+    const targetDisplay = document.getElementById('targetDisplay');
+    const currentClicksDisplay = document.getElementById('currentClicks');
+    const statusBadge = document.getElementById('statusBadge');
+    const modeToggle = document.getElementById('modeToggle');
+
+    // Stat Display Elements
+    const statGames = document.getElementById('statGames');
+    const statAvg = document.getElementById('statAvg');
+    const statMin = document.getElementById('statMin');
+    const statMax = document.getElementById('statMax');
+
+    function shuffleArray(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function startNewRound() {
+      currentClicks = 0;
+      isFound = false;
+      currentClicksDisplay.textContent = '0';
+
+      statusBadge.className = 'inline-block px-3 py-1 text-xs font-bold rounded-full bg-slate-100 text-slate-600';
+      statusBadge.textContent = '진행 중...';
+
+      // Prepare 1..10 array
+      const baseNumbers = Array.from({ length: CARD_COUNT }, (_, i) => i + 1);
+
+      if (isSortedMode) {
+        cards = baseNumbers; // 1 to 10 sorted
+      } else {
+        cards = shuffleArray(baseNumbers); // shuffled
+      }
+
+      // Choose random target number from cards
+      targetNumber = cards[Math.floor(Math.random() * CARD_COUNT)];
+      targetDisplay.textContent = targetNumber;
+
+      renderCards();
+    }
+
+    function renderCards() {
+      cardsGrid.innerHTML = '';
+      cards.forEach((val, index) => {
+        const container = document.createElement('div');
+        container.className = 'perspective-1000 h-28 sm:h-36 cursor-pointer transition-transform duration-200 hover:-translate-y-1';
+        
+        container.innerHTML = `
+          <div id="card-${index}" class="card-inner w-full h-full transform-style-3d relative rounded-2xl shadow-md border-2 border-white">
+            <!-- Card Back (Face Down) -->
+            <div class="card-back absolute inset-0 rounded-xl bg-gradient-to-br from-pink-500 via-rose-400 to-fuchsia-400 flex flex-col items-center justify-center text-white font-bold backface-hidden shadow-inner">
+              <span class="text-xs opacity-75 font-mono">#${index + 1}</span>
+              <i class="fa-solid fa-question text-xl sm:text-2xl mt-1 opacity-90"></i>
+            </div>
+            <!-- Card Front (Face Up) -->
+            <div class="card-front absolute inset-0 rounded-xl bg-white flex flex-col items-center justify-center text-slate-800 font-extrabold text-2xl sm:text-3xl rotate-y-180 backface-hidden shadow-inner border-2 border-pink-100">
+              <span id="card-val-${index}">${val}</span>
+            </div>
+          </div>
+        `;
+
+        container.addEventListener('click', () => handleCardClick(index, val));
+        cardsGrid.appendChild(container);
+      });
+    }
+
+    function handleCardClick(index, value) {
+      if (isFound) return;
+
+      const cardInner = document.getElementById(`card-${index}`);
+      
+      // If already flipped, return
+      if (cardInner.classList.contains('rotate-y-180')) return;
+
+      // Flip card
+      cardInner.classList.add('rotate-y-180');
+      currentClicks++;
+      currentClicksDisplay.textContent = currentClicks;
+
+      // Check match
+      if (value === targetNumber) {
+        isFound = true;
+        
+        // Highlight found card front
+        const frontFace = cardInner.querySelector('.card-front');
+        frontFace.classList.remove('bg-white', 'border-pink-100');
+        frontFace.classList.add('bg-emerald-500', 'text-white', 'border-emerald-400', 'shadow-emerald-200');
+
+        statusBadge.className = 'inline-block px-3 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-700 animate-bounce';
+        statusBadge.textContent = '🎉 탐색 성공!';
+
+        triggerVictoryEffects();
+        recordStats(currentClicks);
+      }
+    }
+
+    function toggleSortMode() {
+      isSortedMode = modeToggle.checked;
+      startNewRound();
+    }
+
+    function recordStats(clicks) {
+      stats.completedGames++;
+      stats.totalClicks += clicks;
+
+      if (stats.minClicks === null || clicks < stats.minClicks) {
+        stats.minClicks = clicks;
+      }
+
+      if (stats.maxClicks === null || clicks > stats.maxClicks) {
+        stats.maxClicks = clicks;
+      }
+
+      updateStatsUI();
+    }
+
+    function updateStatsUI() {
+      statGames.textContent = stats.completedGames;
+      
+      if (stats.completedGames > 0) {
+        const avg = (stats.totalClicks / stats.completedGames).toFixed(1);
+        statAvg.textContent = avg;
+        statMin.textContent = stats.minClicks + '회';
+        statMax.textContent = stats.maxClicks + '회';
+      } else {
+        statAvg.textContent = '0.0';
+        statMin.textContent = '-';
+        statMax.textContent = '-';
+      }
+    }
+
+    function resetStats() {
+      stats = {
+        completedGames: 0,
+        totalClicks: 0,
+        minClicks: null,
+        maxClicks: null
+      };
+      updateStatsUI();
+      startNewRound();
+    }
+
+    function triggerVictoryEffects() {
+      if (typeof confetti === 'function') {
+        confetti({
+          particleCount: 70,
+          spread: 60,
+          origin: { y: 0.7 },
+          colors: ['#ec4899', '#f43f5e', '#d946ef', '#fbbf24', '#34d399']
+        });
+      }
+    }
+
+    // Start initial round on page load
+    window.onload = function() {
+      startNewRound();
+    };
+  </script>
+</body>
+</html>
