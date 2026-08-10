@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>경리쌤과 함께 알고리즘 마스터</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+        }
+
+        /* Card flip 3D transition styles */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+
+        /* Card selection glow effects */
+        .card-selected-glow {
+            box-shadow: 0 0 0 4px #8b5cf6, 0 10px 15px -3px rgba(139, 92, 246, 0.4);
+            border-color: #7c3aed !important;
+            transform: translateY(-8px);
+        }
+        .card-target-glow {
+            box-shadow: 0 0 0 3px #f97316, 0 10px 15px -3px rgba(249, 115, 22, 0.4);
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 flex flex-col justify-between">
+
+    <header class="bg-indigo-700 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-2">
+            <div class="flex items-center space-x-3">
+                <span class="text-2xl">🎓</span>
+                <h1 class="text-xl md:text-2xl font-extrabold tracking-tight">경리쌤과 함께 알고리즘 마스터</h1>
+            </div>
+
+            <!-- Controls Header Bar -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Card Count Select -->
+                <div class="flex items-center bg-indigo-800/80 rounded-lg px-3 py-1.5 border border-indigo-500/30">
+                    <label for="cardCountSelect" class="text-xs font-semibold mr-2 text-indigo-200">카드 수:</label>
+                    <select id="cardCountSelect" class="bg-indigo-900 text-white text-sm font-bold rounded px-2 py-1 outline-none cursor-pointer border border-indigo-600 focus:ring-2 focus:ring-indigo-400">
+                        <option value="5">5장</option>
+                        <option value="6">6장</option>
+                        <option value="7" selected>7장</option>
+                        <option value="8">8장</option>
+                        <option value="9">9장</option>
+                        <option value="10">10장</option>
+                        <option value="11">11장</option>
+                        <option value="12">12장</option>
+                    </select>
+                </div>
+
+                <!-- Blind Mode Toggle -->
+                <label class="flex items-center space-x-2 bg-indigo-800/80 hover:bg-indigo-800 px-3 py-1.5 rounded-lg border border-indigo-500/30 cursor-pointer transition">
+                    <input type="checkbox" id="blindToggle" class="w-4 h-4 text-amber-500 rounded focus:ring-amber-400 accent-amber-500">
+                    <span class="text-xs font-semibold text-indigo-100">🙈 블라인드 모드</span>
+                </label>
+
+                <!-- Action Buttons -->
+                <button id="btnNewProblem" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-xs md:text-sm px-3.5 py-2 rounded-lg shadow-md transition flex items-center gap-1 active:scale-95">
+                    <span>🔄</span> 새 문제 생성
+                </button>
+                <button id="btnCustomProblem" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs md:text-sm px-3.5 py-2 rounded-lg border border-indigo-400/50 shadow transition flex items-center gap-1 active:scale-95">
+                    <span>✏️</span> 직접 문제 생성
+                </button>
+                <button id="btnAverage" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs md:text-sm px-3.5 py-2 rounded-lg shadow-md transition flex items-center gap-1 active:scale-95">
+                    <span>📊</span> 평균 통계
+                </button>
+                <button id="btnReset" class="bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs md:text-sm px-3.5 py-2 rounded-lg shadow-md transition flex items-center gap-1 active:scale-95">
+                    <span>🧹</span> 초기화
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto w-full px-4 py-4 flex-1 grid grid-cols-1 lg:grid-cols-4 gap-4">
+        
+        <aside class="lg:col-span-1 flex flex-col gap-4">
+            <!-- Algorithm Mode Picker -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <h2 class="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
+                    <span>🎯</span> 학습 알고리즘 선택
+                </h2>
+                <div class="space-y-1.5" id="algoSelectContainer">
+                    <button data-algo="linear" class="algo-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold border transition flex items-center justify-between">
+                        <span>🔍 순차 탐색</span>
+                        <span class="text-xs text-slate-400">Search</span>
+                    </button>
+                    <button data-algo="binary" class="algo-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold border transition flex items-center justify-between">
+                        <span>⚡ 이진 탐색</span>
+                        <span class="text-xs text-slate-400">Search</span>
+                    </button>
+                    <div class="my-2 border-t border-slate-100"></div>
+                    <button data-algo="bubble" class="algo-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold border transition flex items-center justify-between">
+                        <span>🫧 버블 정렬</span>
+                        <span class="text-xs text-slate-400">Sort</span>
+                    </button>
+                    <button data-algo="selection" class="algo-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold border transition flex items-center justify-between">
+                        <span>🎯 선택 정렬</span>
+                        <span class="text-xs text-slate-400">Sort</span>
+                    </button>
+                    <button data-algo="insertion" class="algo-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold border transition flex items-center justify-between">
+                        <span>📥 삽입 정렬</span>
+                        <span class="text-xs text-slate-400">Sort</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- History Stack Panel -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex-1 flex flex-col min-h-[250px]">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <span>📚</span> 풀이 기록 스택
+                    </h2>
+                    <span id="historyCountBadge" class="bg-indigo-100 text-indigo-800 text-xs font-extrabold px-2 py-0.5 rounded-full">0건</span>
+                </div>
+                
+                <div id="historyList" class="flex-1 overflow-y-auto space-y-2 max-h-[350px] pr-1">
+                    <div class="text-center text-slate-400 text-xs py-10">
+                        아직 저장된 기록이 없습니다.<br>문제를 풀고 '새 문제 생성'을 눌러보세요!
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <section class="lg:col-span-3 flex flex-col gap-4">
+            
+            <!-- Algorithm Concept Banner (Responsive Text) -->
+            <div class="bg-indigo-50 border-2 border-indigo-200 rounded-xl p-3.5 shadow-sm">
+                <div class="flex items-center gap-2 font-extrabold text-indigo-900 text-sm md:text-base mb-1">
+                    <span id="algoTitleIcon">💡</span>
+                    <span id="algoTitleText">순차 탐색</span>
+                </div>
+                <p id="algoConceptText" class="text-xs md:text-sm text-indigo-950 font-medium leading-relaxed">
+                    첫 번째 카드부터 마지막 카드까지 처음부터 차례대로 하나씩 비교하면서 원하는 숫자를 찾습니다.
+                </p>
+            </div>
+
+            <!-- Score / Counter Dashboard -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <!-- Target Display (Search Only) -->
+                <div id="targetDisplayBox" class="flex items-center bg-amber-50 border border-amber-200 rounded-lg px-4 py-2">
+                    <span class="text-xs font-extrabold text-amber-800 mr-2">🎯 목표 숫자:</span>
+                    <span id="targetValueText" class="text-xl font-black text-amber-600">--</span>
+                </div>
+
+                <!-- Counters -->
+                <div class="flex items-center gap-4">
+                    <div id="compareCountBox" class="bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-center min-w-[100px]">
+                        <div class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">비교 횟수</div>
+                        <div id="compareCountText" class="text-2xl font-black text-indigo-600">0</div>
+                    </div>
+                    <div id="moveCountBox" class="bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-center min-w-[100px]">
+                        <div class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">이동/교환 횟수</div>
+                        <div id="moveCountText" class="text-2xl font-black text-emerald-600">0</div>
+                    </div>
+                </div>
+
+                <!-- Status Hint -->
+                <div id="statusBadge" class="bg-slate-100 text-slate-600 text-xs font-bold px-3 py-1.5 rounded-full border border-slate-200">
+                    탐색 대기 중
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 md:p-6 flex-1 flex flex-col justify-center items-center min-h-[320px] relative overflow-hidden">
+                <div id="cardContainer" class="w-full flex justify-center items-center gap-1.5 md:gap-3 flex-nowrap overflow-x-auto py-6">
+                    <!-- Cards will be dynamically rendered here -->
+                </div>
+            </div>
+
+            <div id="stepHistoryPanel" class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col gap-2">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <span>📜</span> 단계별 카드 배치 기록
+                    </h3>
+                    <span id="stepHistoryCount" class="text-xs font-semibold text-slate-500">0회 이동됨</span>
+                </div>
+                <div id="stepHistoryList" class="flex flex-col gap-2 max-h-48 overflow-y-auto pr-1 py-1">
+                    <!-- Step history chips will be rendered here -->
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-3 text-center text-xs text-slate-500">
+        경리쌤과 함께하는 정보 알고리즘 시각화 교구 &copy; 2026
+    </footer>
+
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+    <div id="customModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 animate-fade-in">
+            <h3 class="text-lg font-extrabold text-slate-800 mb-2 flex items-center gap-2">
+                <span>✏️</span> 직접 문제 생성하기
+            </h3>
+            <p class="text-xs text-slate-500 mb-4 leading-relaxed">
+                학생들이 모두 같은 문제를 풀 수 있도록 쉼표(,)로 구분된 숫자 5~12개를 입력하세요.<br>
+                <span class="text-indigo-600 font-semibold">* 이진 탐색의 경우 자동으로 오름차순 정렬됩니다.</span>
+            </p>
+            <input type="text" id="customNumbersInput" placeholder="예: 15, 8, 23, 4, 19, 42, 11" 
+                   class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 mb-4">
+            <div class="flex justify-end gap-2">
+                <button id="btnCancelCustom" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition">취소</button>
+                <button id="btnApplyCustom" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow transition">적용하기</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="averageModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-xl w-full p-6">
+            <div class="flex justify-between items-center mb-4 border-b pb-3">
+                <h3 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                    <span>📊</span> 알고리즘별 평균 통계
+                </h3>
+                <button id="btnCloseAverage" class="text-slate-400 hover:text-slate-600 font-bold text-lg">&times;</button>
+            </div>
+            
+            <div id="averageStatsContent" class="space-y-3 my-4">
+                <!-- Stats rows generated via JS -->
+            </div>
+
+            <div class="flex justify-end mt-6">
+                <button id="btnCloseAverageBtn" class="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-lg transition">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Algorithm Logic Concept Texts
+        const algoLogics = {
+            linear: "첫 번째 카드부터 마지막 카드까지 처음부터 차례대로 하나씩 비교하면서 원하는 숫자를 찾습니다.",
+            binary: "정렬된 카드의 가운데 카드를 확인하고, 크기를 비교하여 남은 탐색 범위를 절반씩 줄여가며 찾습니다.",
+            bubble: "서로 이웃한 두 카드를 비교하여 큰 수를 뒤로 보내며, 큰 수부터 맨 뒤로 차례차례 정렬합니다.",
+            selection: "전체에서 가장 작은 숫자(최솟값)를 찾아 선택한 뒤, 맨 앞의 카드와 교환하며 정렬합니다.",
+            insertion: "카드를 한 장씩 선택하여, 앞쪽 정렬 영역에서 자신보다 큰 카드를 한 칸씩 뒤로 미루며 제자리에 삽입합니다."
+        };
+
+        const algoNames = {
+            linear: "순차 탐색",
+            binary: "이진 탐색",
+            bubble: "버블 정렬",
+            selection: "선택 정렬",
+            insertion: "삽입 정렬"
+        };
+
+        // Application Global State
+        const state = {
+            currentAlgo: "linear",
+            cardCount: 7,
+            blindMode: false,
+            cards: [],            // Array of number values
+            target: null,         // Target value for search
+            selectedIndex: null,  // First clicked card index
+            compareCount: 0,      // Total comparisons
+            moveCount: 0,         // Total swaps/movements
+            searchedIndices: [],  // Indices already revealed/searched in linear/binary
+            status: "playing",    // 'playing' | 'done'
+            history: [],          // Stack of completed/saved sessions
+            hasSavedHistory: false,
+            stepHistory: [],      // Snapshots of card state at each move step
+
+            // Algorithm specific variables
+            binaryLow: 0,
+            binaryHigh: 6,
+            
+            // Insertion sort specific variables
+            insertionSortedCount: 1, // Number of items in sorted area (starts with 1)
+            insertionMovingIndex: 1  // Current card being inserted
+        };
+
+        const cardCountSelect = document.getElementById("cardCountSelect");
+        const blindToggle = document.getElementById("blindToggle");
+        const btnNewProblem = document.getElementById("btnNewProblem");
+        const btnCustomProblem = document.getElementById("btnCustomProblem");
+        const btnAverage = document.getElementById("btnAverage");
+        const btnReset = document.getElementById("btnReset");
+
+        const algoSelectContainer = document.getElementById("algoSelectContainer");
+        const algoTitleText = document.getElementById("algoTitleText");
+        const algoConceptText = document.getElementById("algoConceptText");
+
+        const targetDisplayBox = document.getElementById("targetDisplayBox");
+        const targetValueText = document.getElementById("targetValueText");
+        const compareCountText = document.getElementById("compareCountText");
+        const moveCountText = document.getElementById("moveCountText");
+        const statusBadge = document.getElementById("statusBadge");
+
+        const cardContainer = document.getElementById("cardContainer");
+        const historyList = document.getElementById("historyList");
+        const historyCountBadge = document.getElementById("historyCountBadge");
+        
+        const stepHistoryPanel = document.getElementById("stepHistoryPanel");
+        const stepHistoryList = document.getElementById("stepHistoryList");
+        const stepHistoryCount = document.getElementById("stepHistoryCount");
+
+        const customModal = document.getElementById("customModal");
+        const customNumbersInput = document.getElementById("customNumbersInput");
+        const btnCancelCustom = document.getElementById("btnCancelCustom");
+        const btnApplyCustom = document.getElementById("btnApplyCustom");
+
+        const averageModal = document.getElementById("averageModal");
+        const averageStatsContent = document.getElementById("averageStatsContent");
+        const btnCloseAverage = document.getElementById("btnCloseAverage");
+        const btnCloseAverageBtn = document.getElementById("btnCloseAverageBtn");
+
+        function showToast(message, type = "warning") {
+            const container = document.getElementById("toastContainer");
+            const toast = document.createElement("div");
+            toast.className = `pointer-events-auto flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-xs md:text-sm font-bold text-white transform transition-all duration-300 translate-y-2 opacity-0 ${
+                type === "warning" ? "bg-amber-600" : type === "error" ? "bg-rose-600" : "bg-indigo-600"
+            }`;
+            toast.innerHTML = `<span>${type === "warning" ? "⚠️" : type === "error" ? "🚨" : "💡"}</span><span>${message}</span>`;
+            
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.remove("translate-y-2", "opacity-0");
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add("translate-y-2", "opacity-0");
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        function initApp() {
+            setupEventListeners();
+            generateNewProblem(false);
+        }
+
+        function generateNewProblem(savePrevious = true) {
+            if (savePrevious) {
+                saveToHistory();
+            }
+
+            state.cardCount = parseInt(cardCountSelect.value, 10);
+            state.blindMode = blindToggle.checked;
+            state.compareCount = 0;
+            state.moveCount = 0;
+            state.selectedIndex = null;
+            state.searchedIndices = [];
+            state.status = "playing";
+            state.hasSavedHistory = false;
+
+            // Generate unique random numbers (1 ~ 99)
+            const numbers = new Set();
+            while (numbers.size < state.cardCount) {
+                numbers.add(Math.floor(Math.random() * 95) + 5);
+            }
+            state.cards = Array.from(numbers);
+
+            // Specific init for algorithms
+            if (state.currentAlgo === "binary") {
+                state.cards.sort((a, b) => a - b); // Binary search requires sorted array
+                state.binaryLow = 0;
+                state.binaryHigh = state.cards.length - 1;
+                state.target = state.cards[Math.floor(Math.random() * state.cards.length)];
+            } else if (state.currentAlgo === "linear") {
+                state.target = state.cards[Math.floor(Math.random() * state.cards.length)];
+            } else {
+                state.target = null;
+            }
+
+            // Record initial state (0th step)
+            state.stepHistory = [{
+                step: 0,
+                cards: [...state.cards],
+                desc: "초기 배치"
+            }];
+
+            // Insertion sort reset
+            state.insertionSortedCount = 1;
+            state.insertionMovingIndex = 1;
+
+            updateUI();
+        }
+
+        function generateCustomProblem(customArray) {
+            saveToHistory();
+
+            state.cardCount = customArray.length;
+            cardCountSelect.value = state.cardCount.toString();
+            state.blindMode = blindToggle.checked;
+            state.compareCount = 0;
+            state.moveCount = 0;
+            state.selectedIndex = null;
+            state.searchedIndices = [];
+            state.status = "playing";
+            state.hasSavedHistory = false;
+
+            state.cards = [...customArray];
+
+            if (state.currentAlgo === "binary") {
+                state.cards.sort((a, b) => a - b);
+                state.binaryLow = 0;
+                state.binaryHigh = state.cards.length - 1;
+                state.target = state.cards[Math.floor(Math.random() * state.cards.length)];
+            } else if (state.currentAlgo === "linear") {
+                state.target = state.cards[Math.floor(Math.random() * state.cards.length)];
+            } else {
+                state.target = null;
+            }
+
+            state.stepHistory = [{
+                step: 0,
+                cards: [...state.cards],
+                desc: "초기 배치"
+            }];
+
+            state.insertionSortedCount = 1;
+            state.insertionMovingIndex = 1;
+
+            updateUI();
+            showToast("직접 입력한 숫자로 문제가 생성되었습니다!", "info");
+        }
+
+        function saveToHistory() {
+            if (state.hasSavedHistory || state.compareCount === 0) return;
+
+            state.history.unshift({
+                id: Date.now(),
+                algo: state.currentAlgo,
+                algoName: algoNames[state.currentAlgo],
+                cardCount: state.cardCount,
+                compares: state.compareCount,
+                moves: state.moveCount,
+                status: state.status
+            });
+
+            state.hasSavedHistory = true;
+            renderHistory();
+        }
+
+        function renderHistory() {
+            historyCountBadge.textContent = `${state.history.length}건`;
+
+            if (state.history.length === 0) {
+                historyList.innerHTML = `
+                    <div class="text-center text-slate-400 text-xs py-10">
+                        아직 저장된 기록이 없습니다.<br>문제를 풀고 '새 문제 생성'을 눌러보세요!
+                    </div>`;
+                return;
+            }
+
+            historyList.innerHTML = state.history.map(item => {
+                const isSearchItem = ["linear", "binary"].includes(item.algo);
+                const metricText = isSearchItem 
+                    ? `비교 <span class="font-bold text-indigo-600">${item.compares}</span>회`
+                    : `이동 <span class="font-bold text-emerald-600">${item.moves}</span>회`;
+
+                return `
+                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200 text-xs flex justify-between items-center">
+                        <div>
+                            <div class="font-extrabold text-slate-800">${item.algoName} (${item.cardCount}장)</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">
+                                ${metricText}
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded ${item.status === 'done' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+                            ${item.status === 'done' ? '완료' : '진행중'}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateUI() {
+            // Update Banner
+            algoTitleText.textContent = algoNames[state.currentAlgo];
+            algoConceptText.textContent = algoLogics[state.currentAlgo];
+
+            // Update Side Navigation Highlights
+            document.querySelectorAll(".algo-btn").forEach(btn => {
+                const algo = btn.getAttribute("data-algo");
+                if (algo === state.currentAlgo) {
+                    btn.className = "algo-btn w-full text-left px-3 py-2 rounded-lg text-sm font-bold border bg-indigo-600 text-white border-indigo-600 shadow-sm flex items-center justify-between";
+                } else {
+                    btn.className = "algo-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold border bg-white text-slate-700 border-slate-200 hover:bg-slate-50 flex items-center justify-between";
+                }
+            });
+
+            // Target Display & Counter Boxes visibility
+            const isSearch = ["linear", "binary"].includes(state.currentAlgo);
+            const compareCountBox = document.getElementById("compareCountBox");
+            const moveCountBox = document.getElementById("moveCountBox");
+
+            if (isSearch) {
+                targetDisplayBox.classList.remove("hidden");
+                targetValueText.textContent = state.target !== null ? state.target : "--";
+                compareCountBox.classList.remove("hidden");
+                moveCountBox.classList.add("hidden");
+            } else {
+                targetDisplayBox.classList.add("hidden");
+                compareCountBox.classList.add("hidden");
+                moveCountBox.classList.remove("hidden");
+            }
+
+            // Update Counter Values
+            compareCountText.textContent = state.compareCount;
+            moveCountText.textContent = state.moveCount;
+
+            // Status Badge
+            if (state.status === "done") {
+                statusBadge.className = "bg-emerald-100 text-emerald-800 text-xs font-black px-3 py-1.5 rounded-full border border-emerald-300";
+                statusBadge.textContent = isSearch ? "🎉 성공 / 탐색 완료!" : "🎉 성공 / 정렬 완료!";
+            } else {
+                statusBadge.className = "bg-slate-100 text-slate-600 text-xs font-bold px-3 py-1.5 rounded-full border border-slate-200";
+                statusBadge.textContent = "활동 진행 중";
+            }
+
+            renderCards();
+            renderStepHistory();
+        }
+
+        function renderStepHistory() {
+            const isSort = ["bubble", "selection", "insertion"].includes(state.currentAlgo);
+            
+            if (!isSort) {
+                stepHistoryPanel.classList.add("hidden");
+                return;
+            }
+            
+            stepHistoryPanel.classList.remove("hidden");
+            stepHistoryCount.textContent = `총 ${state.moveCount}회 이동`;
+
+            stepHistoryList.innerHTML = state.stepHistory.map((item) => `
+                <div class="flex items-center gap-3 p-2 rounded-lg ${item.step === 0 ? 'bg-slate-100 text-slate-600' : 'bg-indigo-50 border border-indigo-100 text-indigo-900'} text-xs">
+                    <span class="font-black px-2 py-0.5 rounded ${item.step === 0 ? 'bg-slate-200 text-slate-700' : 'bg-indigo-600 text-white'} text-[11px] whitespace-nowrap">
+                        ${item.step === 0 ? '초기 상태' : item.step + '회차'}
+                    </span>
+                    <div class="flex flex-wrap gap-1.5 items-center font-bold font-mono">
+                        ${item.cards.map(val => `<span class="px-2 py-0.5 bg-white border border-slate-200 rounded text-slate-800 shadow-xs">${val}</span>`).join('<span class="text-slate-300 text-[10px]">→</span>')}
+                    </div>
+                </div>
+            `).join('');
+
+            // Scroll to bottom of history list automatically
+            stepHistoryList.scrollTop = stepHistoryList.scrollHeight;
+        }
+
+        function renderCards() {
+            cardContainer.innerHTML = "";
+
+            // Dynamic sizing based on card count to enforce 1 row without overflow wrapping
+            const cardCount = state.cards.length;
+            let widthClass = "w-14 sm:w-16 md:w-20";
+            let heightClass = "h-20 sm:h-24 md:h-28";
+            let textSizeClass = "text-base sm:text-lg md:text-xl";
+
+            if (cardCount > 9) {
+                widthClass = "w-10 sm:w-12 md:w-16";
+                heightClass = "h-16 sm:h-20 md:h-24";
+                textSizeClass = "text-sm sm:text-base md:text-lg";
+            } else if (cardCount > 7) {
+                widthClass = "w-12 sm:w-14 md:w-18";
+                heightClass = "h-18 sm:h-22 md:h-26";
+                textSizeClass = "text-sm sm:text-base md:text-lg";
+            }
+
+            state.cards.forEach((value, idx) => {
+                const card = document.createElement("div");
+                card.dataset.index = idx;
+
+                const isSelected = state.selectedIndex === idx;
+                const isSearched = state.searchedIndices.includes(idx);
+                const isFound = state.status === "done" && ["linear", "binary"].includes(state.currentAlgo) && value === state.target;
+
+                // Fixed Card calculation for Bubble & Selection Sort
+                let isFixed = false;
+                if (state.currentAlgo === "bubble") {
+                    const sortedTail = getBubbleSortedTailCount();
+                    if (idx >= state.cards.length - sortedTail) isFixed = true;
+                } else if (state.currentAlgo === "selection") {
+                    const sortedHead = getSelectionSortedHeadCount();
+                    if (idx < sortedHead) isFixed = true;
+                }
+
+                // Blind Flip Logic
+                const isFlipped = state.blindMode && !isSelected && !isSearched && state.status !== "done";
+
+                // Card Container Base Classes
+                card.className = `relative flex-shrink-0 ${widthClass} ${heightClass} perspective-1000 cursor-pointer transition-all duration-300`;
+
+                // Sub-inner markup for 3D Flip & Badges
+                let borderAndBg = "bg-white border-2 border-slate-300 text-slate-800 hover:border-indigo-400";
+                let badgeHTML = "";
+
+                if (isFound) {
+                    borderAndBg = "bg-emerald-500 border-2 border-emerald-600 text-white font-extrabold shadow-lg";
+                    badgeHTML = `<span class="absolute -top-3 left-1/2 -translate-x-1/2 text-[9px] bg-emerald-700 text-white font-black px-1.5 py-0.5 rounded-full shadow z-10 whitespace-nowrap">🎯 찾음</span>`;
+                } else if (isSelected) {
+                    borderAndBg = "bg-purple-100 border-2 border-purple-600 text-purple-900 font-extrabold card-selected-glow z-20";
+                    badgeHTML = `<span class="absolute -top-3 left-1/2 -translate-x-1/2 text-[9px] bg-purple-700 text-white font-black px-1.5 py-0.5 rounded-full shadow z-10 whitespace-nowrap">👆 선택됨</span>`;
+                } else if (isFixed) {
+                    borderAndBg = "bg-emerald-50 border-2 border-emerald-300 text-emerald-800 font-bold";
+                    badgeHTML = `<span class="absolute -bottom-2.5 left-1/2 -translate-x-1/2 text-[8px] bg-emerald-600 text-white font-bold px-1.5 py-0.2 rounded-full z-10 whitespace-nowrap">🔒 고정됨</span>`;
+                } else if (isSearched) {
+                    borderAndBg = "bg-slate-200 border-2 border-slate-300 text-slate-500 font-semibold";
+                    badgeHTML = `<span class="absolute -bottom-2.5 left-1/2 -translate-x-1/2 text-[8px] bg-slate-500 text-white font-bold px-1 py-0.2 rounded-full z-10 whitespace-nowrap">확인함</span>`;
+                }
+
+                card.innerHTML = `
+                    ${badgeHTML}
+                    <div class="w-full h-full rounded-xl shadow-md border transition-all duration-300 flex flex-col justify-between p-1.5 md:p-2 text-center select-none ${borderAndBg}">
+                        <div class="text-[9px] font-bold opacity-60 text-left">${idx + 1}</div>
+                        <div class="${textSizeClass} font-black my-auto">
+                            ${isFlipped ? "❓" : value}
+                        </div>
+                        <div class="text-[9px] font-bold opacity-60 text-right">${idx + 1}</div>
+                    </div>
+                `;
+
+                card.addEventListener("click", () => handleCardClick(idx));
+                cardContainer.appendChild(card);
+            });
+        }
+
+        function getBubbleSortedTailCount() {
+            let sortedTail = 0;
+            const copy = [...state.cards];
+            for (let i = copy.length - 1; i >= 0; i--) {
+                let isMax = true;
+                for (let j = 0; j <= i; j++) {
+                    if (copy[j] > copy[i]) {
+                        isMax = false;
+                        break;
+                    }
+                }
+                if (isMax) sortedTail++;
+                else break;
+            }
+            return sortedTail;
+        }
+
+        function getSelectionSortedHeadCount() {
+            let sortedHead = 0;
+            const copy = [...state.cards];
+            for (let i = 0; i < copy.length; i++) {
+                let isMin = true;
+                for (let j = i; j < copy.length; j++) {
+                    if (copy[j] < copy[i]) {
+                        isMin = false;
+                        break;
+                    }
+                }
+                if (isMin) sortedHead++;
+                else break;
+            }
+            return sortedHead;
+        }
+
+        function handleCardClick(idx) {
+            if (state.status === "done") {
+                showToast("이미 탐색/정렬이 완료되었습니다! '새 문제 생성'을 눌러주세요.", "info");
+                return;
+            }
+
+            // --- 1. SEARCH ALGORITHMS ---
+            if (state.currentAlgo === "linear") {
+                // Strict sequential order constraint
+                const expectedIdx = state.searchedIndices.length;
+                if (idx !== expectedIdx) {
+                    showToast(`순차 탐색 규칙: 맨 앞부터 차례대로 클릭하세요! (${expectedIdx + 1}번째 카드를 누르세요)`, "warning");
+                    return;
+                }
+
+                state.compareCount++;
+                state.searchedIndices.push(idx);
+
+                if (state.cards[idx] === state.target) {
+                    state.status = "done";
+                    showToast(`🎉 축하합니다! ${state.compareCount}번 비교하여 목표 숫자 [${state.target}]를 찾았습니다.`, "info");
+                    saveToHistory();
+                }
+
+                updateUI();
+                return;
+            }
+
+            if (state.currentAlgo === "binary") {
+                // Strict Binary Search Middle Element constraint
+                const expectedMid = Math.floor((state.binaryLow + state.binaryHigh) / 2);
+                if (idx !== expectedMid) {
+                    showToast("이진 탐색 규칙: 목표 숫자와 크기를 비교하여, 탐색 범위의 정확한 정중앙 카드를 찾아 클릭하세요!", "warning");
+                    return;
+                }
+
+                state.compareCount++;
+                state.searchedIndices.push(idx);
+                const pickedValue = state.cards[idx];
+
+                if (pickedValue === state.target) {
+                    state.status = "done";
+                    showToast(`🎉 축하합니다! ${state.compareCount}번 비교하여 이진 탐색에 성공했습니다.`, "info");
+                    saveToHistory();
+                } else if (pickedValue < state.target) {
+                    state.binaryLow = idx + 1;
+                } else {
+                    state.binaryHigh = idx - 1;
+                }
+
+                if (state.binaryLow > state.binaryHigh && state.status !== "done") {
+                    state.status = "done";
+                    showToast("탐색 범위 내에 목표 숫자가 존재하지 않습니다.", "error");
+                    saveToHistory();
+                }
+
+                updateUI();
+                return;
+            }
+
+            // --- 2. SORTING ALGORITHMS (Two-Card Auto Swap on 2nd Click) ---
+            if (state.selectedIndex === null) {
+                // First card selection
+                state.selectedIndex = idx;
+                updateUI();
+                return;
+            }
+
+            if (state.selectedIndex === idx) {
+                // Deselect
+                state.selectedIndex = null;
+                updateUI();
+                return;
+            }
+
+            // Second card clicked -> Execute Swap Attempt
+            const idx1 = state.selectedIndex;
+            const idx2 = idx;
+
+            // Algorithm Specific Rules Validation
+            if (state.currentAlgo === "bubble") {
+                if (Math.abs(idx1 - idx2) !== 1) {
+                    showToast("버블 정렬 규칙: 서로 바로 이웃한(옆에 있는) 두 카드만 선택하여 비교할 수 있습니다!", "warning");
+                    state.selectedIndex = null;
+                    updateUI();
+                    return;
+                }
+            } else if (state.currentAlgo === "insertion") {
+                // Insertion sort strict checks
+                if (Math.abs(idx1 - idx2) !== 1) {
+                    showToast("삽입 정렬 규칙: 이웃한 카드와 한 칸씩만 위치를 비교 및 교환할 수 있습니다!", "warning");
+                    state.selectedIndex = null;
+                    updateUI();
+                    return;
+                }
+
+                // Left movement check (Validate whether card should move left)
+                const leftIdx = Math.min(idx1, idx2);
+                const rightIdx = Math.max(idx1, idx2);
+
+                if (state.cards[leftIdx] <= state.cards[rightIdx]) {
+                    showToast(`잘못된 위치입니다! [${state.cards[rightIdx]}]은(는) 왼쪽 [${state.cards[leftIdx]}]보다 크거나 같으므로 교환할 수 없습니다.`, "warning");
+                    state.selectedIndex = null;
+                    updateUI();
+                    return;
+                }
+            }
+
+            // Perform Swap
+            state.compareCount++;
+            state.moveCount++;
+
+            // Swap values in array
+            const temp = state.cards[idx1];
+            state.cards[idx1] = state.cards[idx2];
+            state.cards[idx2] = temp;
+
+            // Record snapshot in step history
+            state.stepHistory.push({
+                step: state.moveCount,
+                cards: [...state.cards],
+                swapped: [idx1, idx2]
+            });
+
+            // Update insertion sort index if active
+            if (state.currentAlgo === "insertion") {
+                if (state.insertionMovingIndex === idx1) {
+                    state.insertionMovingIndex = idx2;
+                } else if (state.insertionMovingIndex === idx2) {
+                    state.insertionMovingIndex = idx1;
+                }
+
+                // Check if target reached its settled sorted position
+                checkAndAdvanceInsertionSort();
+            }
+
+            state.selectedIndex = null;
+
+            // Check if entire array is sorted
+            checkSortCompletion();
+
+            updateUI();
+        }
+
+        function checkAndAdvanceInsertionSort() {
+            while (state.insertionSortedCount < state.cards.length) {
+                const curIdx = state.insertionMovingIndex;
+                if (curIdx === 0 || state.cards[curIdx - 1] <= state.cards[curIdx]) {
+                    state.insertionSortedCount++;
+                    state.insertionMovingIndex = state.insertionSortedCount;
+                } else {
+                    break;
+                }
+            }
+        }
+
+        function checkSortCompletion() {
+            let isSorted = true;
+            for (let i = 0; i < state.cards.length - 1; i++) {
+                if (state.cards[i] > state.cards[i + 1]) {
+                    isSorted = false;
+                    break;
+                }
+            }
+
+            if (isSorted) {
+                state.status = "done";
+                showToast(`🎉 정렬 완성! 모든 숫자가 오름차순으로 완벽히 정렬되었습니다.`, "info");
+                saveToHistory();
+            }
+        }
+
+        function setupEventListeners() {
+            // Card Count Change
+            cardCountSelect.addEventListener("change", () => generateNewProblem(true));
+
+            // Blind Mode Toggle
+            blindToggle.addEventListener("change", () => {
+                state.blindMode = blindToggle.checked;
+                updateUI();
+            });
+
+            // Action Buttons
+            btnNewProblem.addEventListener("click", () => generateNewProblem(true));
+            
+            btnCustomProblem.addEventListener("click", () => {
+                customNumbersInput.value = "";
+                customModal.classList.remove("hidden");
+            });
+
+            btnCancelCustom.addEventListener("click", () => customModal.classList.add("hidden"));
+
+            btnApplyCustom.addEventListener("click", () => {
+                const raw = customNumbersInput.value.trim();
+                if (!raw) return;
+
+                const numbers = raw.split(/[\s,]+/).map(n => parseInt(n, 10)).filter(n => !isNaN(n));
+                if (numbers.length < 5 || numbers.length > 12) {
+                    showToast("숫자는 5개 이상 12개 이하로 입력해주세요!", "error");
+                    return;
+                }
+
+                customModal.classList.add("hidden");
+                generateCustomProblem(numbers);
+            });
+
+            btnAverage.addEventListener("click", renderAverageStats);
+            btnCloseAverage.addEventListener("click", () => averageModal.classList.add("hidden"));
+            btnCloseAverageBtn.addEventListener("click", () => averageModal.classList.add("hidden"));
+
+            btnReset.addEventListener("click", () => {
+                state.history = [];
+                state.hasSavedHistory = false;
+                renderHistory();
+                generateNewProblem(false);
+                showToast("모든 풀이 기록 및 통계가 초기화되었습니다.", "info");
+            });
+
+            // Algorithm Selection Sidebar
+            algoSelectContainer.addEventListener("click", (e) => {
+                const btn = e.target.closest(".algo-btn");
+                if (!btn) return;
+
+                const newAlgo = btn.getAttribute("data-algo");
+                if (newAlgo === state.currentAlgo) return;
+
+                saveToHistory();
+                state.currentAlgo = newAlgo;
+                generateNewProblem(false);
+            });
+        }
+
+        function renderAverageStats() {
+            if (state.history.length === 0) {
+                averageStatsContent.innerHTML = `
+                    <div class="text-center text-slate-400 text-sm py-8">
+                        저장된 통계 데이터가 없습니다.<br>여러 알고리즘으로 문제를 완수해보세요!
+                    </div>`;
+            } else {
+                const stats = {};
+                Object.keys(algoNames).forEach(key => {
+                    stats[key] = { count: 0, compares: 0, moves: 0 };
+                });
+
+                state.history.forEach(item => {
+                    if (stats[item.algo]) {
+                        stats[item.algo].count++;
+                        stats[item.algo].compares += item.compares;
+                        stats[item.algo].moves += item.moves;
+                    }
+                });
+
+                averageStatsContent.innerHTML = Object.keys(algoNames).map(key => {
+                    const data = stats[key];
+                    const isSearchAlgo = ["linear", "binary"].includes(key);
+                    const avgValue = data.count > 0 
+                        ? (isSearchAlgo ? (data.compares / data.count).toFixed(1) : (data.moves / data.count).toFixed(1))
+                        : "-";
+
+                    const labelText = isSearchAlgo ? "평균 비교" : "평균 이동";
+                    const colorClass = isSearchAlgo ? "text-indigo-600" : "text-emerald-600";
+
+                    return `
+                        <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
+                            <div>
+                                <span class="font-extrabold text-sm text-slate-800">${algoNames[key]}</span>
+                                <span class="text-xs text-slate-400 ml-2">(${data.count}회 실행)</span>
+                            </div>
+                            <div class="text-xs font-bold text-slate-600">
+                                ${labelText}: <span class="${colorClass} font-extrabold text-sm">${avgValue}</span>회
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            averageModal.classList.remove("hidden");
+        }
+
+        window.onload = function() {
+            initApp();
+        };
+    </script>
+</body>
+</html>
